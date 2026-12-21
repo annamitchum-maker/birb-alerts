@@ -1,0 +1,9 @@
+{
+  "name": "birb-alerts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.50.0",
+    "web-push": "^3.6.7"
+  }
+}
