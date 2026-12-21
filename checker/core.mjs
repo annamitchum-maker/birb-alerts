@@ -20,77 +20,50 @@ export function pickNew(posts, seen, now) {
     .sort((a, b) => postTime(a.id) - postTime(b.id));
 }
 
-const base64 = (bytes) => btoa(String.fromCharCode(...bytes));
+export const newest = (posts) => [...posts].sort((a, b) => postTime(b.id) - postTime(a.id))[0];
 
-// The repository is public, so photos are stored encrypted. The key only goes to the phone.
-export async function encryptPhoto(bytes) {
-  const rawKey = crypto.getRandomValues(new Uint8Array(32));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['encrypt']);
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
-  const data = new Uint8Array(12 + sealed.length);
-  data.set(iv);
-  data.set(sealed, 12);
-  return { key: base64(rawKey), data };
-}
+export const postMessage = (post, extra = {}) => ({
+  type: 'post', id: post.id, time: postTime(post.id), url: post.src, ...extra,
+});
 
-// readPosts() -> [{id, src}]          getPhoto(src) -> bytes, or null if it can't be fetched
-// storePhoto(id, data) -> public URL  send(message) -> pushes to the phone (null = not set up)
+// readPosts() -> [{id, src}]; an error with .offline set means this Mac has no connection
+// send(message) -> pushes to the phone, or null if no phone is connected yet
 // saveState(state) -> persists it
-export async function run({ state, readPosts, getPhoto, storePhoto, send, saveState, now, test, log }) {
-  async function sendPost(post, extra = {}) {
-    const message = { type: 'post', id: post.id, time: postTime(post.id), ...extra };
-    const bytes = await getPhoto(post.src);
-    if (bytes) {
-      const { key, data } = await encryptPhoto(bytes);
-      message.url = await storePhoto(post.id, data);
-      message.key = key;
-    }
-    await send(message);
-  }
-
+export async function check({ state, readPosts, send, saveState, now, log }) {
   let posts = [];
+  let problem = 'no posts on the page';
   try {
     posts = await readPosts();
   } catch (error) {
-    log(`Could not read the page: ${error.message}`);
+    if (error.offline) return 'offline';
+    problem = error.message;
   }
 
+  state.lastTry = now;
   if (!posts.length) {
-    if (test) throw new Error('Instagram did not show any posts to this server.');
-    if (state.down) return 'still down';
     state.failures = (state.failures || 0) + 1;
-    if (state.failures >= FAILURES_BEFORE_ALERT && send) {
-      await send({ type: 'status', title: 'Birb alerts paused', body: "The checker can't see new posts right now." });
-      state.down = true;
-    }
+    log(`Check failed (${state.failures} in a row): ${problem}`);
     await saveState(state);
+    if (state.failures >= FAILURES_BEFORE_ALERT && !state.down && send) {
+      await send({ type: 'status', title: 'Birb alerts paused', body: "Your Mac can't see new posts right now." });
+      state.down = true;
+      await saveState(state);
+    }
     return 'failed';
   }
-  log(`Instagram showed ${posts.length} posts.`);
 
-  if (test) {
-    if (!send) throw new Error('The BIRB_PHONE secret is missing, so there is no phone to alert.');
-    const newest = [...posts].sort((a, b) => postTime(b.id) - postTime(a.id))[0];
-    await sendPost(newest, { test: true });
-    log('Sent a test alert.');
+  if (state.down && send) {
+    await send({ type: 'status', title: 'Birb alerts are back', body: 'Your Mac can see posts again.' });
   }
-
-  let changed = false;
-  if (state.failures || state.down) {
-    if (state.down && send) {
-      await send({ type: 'status', title: 'Birb alerts are back', body: 'The checker can see posts again.' });
-    }
-    state.failures = 0;
-    state.down = false;
-    changed = true;
-  }
+  state.failures = 0;
+  state.down = false;
+  state.lastSuccess = now;
 
   const firstRun = !state.seen;
   state.seen ||= [];
   if (!firstRun && send) {
     for (const post of pickNew(posts, state.seen, now)) {
-      await sendPost(post);
+      await send(postMessage(post));
       log(`Alerted for ${post.id}.`);
       // Saved after each alert so a later failure can't repeat it.
       state.seen = [post.id, ...state.seen].slice(0, KEEP_SEEN);
@@ -99,10 +72,7 @@ export async function run({ state, readPosts, getPhoto, storePhoto, send, saveSt
   }
 
   const unseen = posts.map((p) => p.id).filter((id) => !state.seen.includes(id));
-  if (unseen.length) {
-    state.seen = [...unseen, ...state.seen].slice(0, KEEP_SEEN);
-    changed = true;
-  }
-  if (changed) await saveState(state);
+  state.seen = [...unseen, ...state.seen].slice(0, KEEP_SEEN);
+  await saveState(state);
   return 'ok';
 }
