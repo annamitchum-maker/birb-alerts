@@ -81,6 +81,20 @@ async function photoFigure(birb) {
 
 let latestRender = 0;
 async function render() {
+  try {
+    await draw();
+  } catch (error) {
+    showSetup({
+      title: "Birbs couldn't start",
+      text: 'Check your connection, then try again.',
+      button: 'Try again',
+      onTap: () => location.reload(),
+      note: error.message,
+    });
+  }
+}
+
+async function draw() {
   const turn = ++latestRender;
   if (isApple && !installed()) {
     return showSetup({
@@ -92,6 +106,7 @@ async function render() {
     return showSetup({ title: "Alerts aren't available here", text: 'This needs an iPhone on iOS 16.4 or later.' });
   }
 
+  await navigator.serviceWorker.register('sw.js');
   const registration = await navigator.serviceWorker.ready;
   const setup = await readJson('setup', null);
   const subscription = await registration.pushManager.getSubscription();
@@ -128,7 +143,6 @@ async function render() {
 }
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
   navigator.serviceWorker.addEventListener('message', (event) => {
     wanted = event.data.show;
     render();
