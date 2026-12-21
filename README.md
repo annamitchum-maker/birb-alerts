@@ -12,7 +12,7 @@ The checker can't run on GitHub because Instagram blocks GitHub's servers.
 ## Connect an iPhone
 
 1. Open https://annamitchum-maker.github.io/birb-alerts/ in Safari. Tap **Share > Add to Home Screen**.
-2. Open Birbs from the new icon, tap **Turn on alerts**, then **Copy setup code**.
+2. Open Birbs from the new icon, tap **Turn on alerts**, then **Copy code**.
 3. Get the code onto the Mac's clipboard and run this in Terminal:
 
    ~/Library/Application\ Support/BirbAlerts/connect
@@ -23,3 +23,8 @@ The setup code is private. Repeat these steps if the app is deleted or alerts st
 
 Everything is in `~/Library/Application Support/BirbAlerts`. `birbs.log` lists alerts and problems.
 To stop the checks and remove everything, run `uninstall` in that folder.
+
+## Changing the app
+
+Phones save the app's files so it opens quickly. After changing anything in `docs`, also change the
+`LOOK` name at the top of `docs/sw.js`, or phones keep showing the old version.
