@@ -16,7 +16,18 @@ if (!code) {
 writeFileSync(file, JSON.stringify(code), { mode: 0o600 });
 console.log('Setup code saved. Sending the newest birb to your iPhone...');
 try {
-  await makeSender(file)(postMessage(newest(await readPosts()), { test: true }));
+  const message = postMessage(newest(await readPosts()), { test: true });
+  const send = makeSender(file);
+  // A push service can take a few seconds to recognize a phone that was only just set up.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await send(message);
+      break;
+    } catch (error) {
+      if (!error.gone || attempt === 10) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+  }
   console.log('Sent. It should appear on your iPhone in a few seconds.');
 } catch (error) {
   console.log(`That didn't work: ${error.message}`);

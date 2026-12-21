@@ -32,7 +32,9 @@ export function makeSender(file) {
       });
     } catch (error) {
       if (error.statusCode === 404 || error.statusCode === 410) {
-        throw new Error('The phone is no longer registered. Open Birbs on it, turn alerts on again, and run connect.');
+        const gone = new Error('The phone is no longer registered. Open Birbs on it, turn alerts on again, and run connect.');
+        gone.gone = true;
+        throw gone;
       }
       throw new Error(`The alert could not be sent (${error.statusCode || error.message}).`);
     }
