@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Birbs">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#17120d">
+<title>Birbs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="photos" aria-label="Birb photos" hidden></main>
+
+<section id="setup" hidden>
+  <img src="icon.png" alt="" width="88" height="88">
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <button id="action" type="button" hidden></button>
+  <textarea id="code" readonly rows="4" aria-label="Setup code" hidden></textarea>
+  <p id="note" role="status"></p>
+</section>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
