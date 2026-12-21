@@ -23,7 +23,7 @@ function showSetup({ title, text, button, onTap, code, note = '' }) {
   $('code').value = code || '';
 }
 
-// Makes this phone's own keys, so the setup code is the only secret GitHub needs.
+// Makes this phone's own keys, so the setup code is all the Mac needs.
 async function turnOn() {
   $('action').disabled = true;
   try {
@@ -52,7 +52,7 @@ async function turnOn() {
 async function copyCode() {
   try {
     await navigator.clipboard.writeText($('code').value);
-    $('note').textContent = 'Copied. Paste it into the BIRB_PHONE secret on GitHub.';
+    $('note').textContent = 'Copied. Now run the connect command on your Mac.';
   } catch {
     $('code').focus();
     $('code').select();
@@ -100,7 +100,7 @@ async function render() {
     return showSetup({
       title: setup ? 'Alerts stopped working' : 'Get told when birbs drop',
       text: setup
-        ? 'Turn them on again, then replace the old setup code on GitHub with the new one.'
+        ? 'Turn them on again, then connect your Mac with the new setup code.'
         : 'You get an alert when @birbsatbrown posts. Tapping it shows the photo and nothing else.',
       button: 'Turn on alerts',
       onTap: turnOn,
@@ -111,7 +111,7 @@ async function render() {
   if (!birbs.length) {
     return showSetup({
       title: 'One last step',
-      text: 'Copy this code into a GitHub secret named BIRB_PHONE. Keep it private. Photos appear here after the first alert.',
+      text: 'Copy this code to your Mac and run the connect command there. Keep the code private. Photos appear here after the first alert.',
       code: JSON.stringify(setup),
       button: 'Copy setup code',
       onTap: copyCode,
@@ -139,7 +139,7 @@ addEventListener('hashchange', () => {
   render();
 });
 document.addEventListener('visibilitychange', async () => {
-  // Skips the setup screens, so coming back from GitHub doesn't wipe a message there.
+  // Skips the setup screens, so switching apps doesn't wipe a message there.
   if (!document.hidden && !$('photos').hidden) render();
   else if (!document.hidden && (await listBirbs()).length) render();
 });

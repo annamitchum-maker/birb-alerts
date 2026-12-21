@@ -13,14 +13,14 @@ async function writeJson(name, value) {
 
 const listBirbs = () => readJson('list', []);
 
-async function addBirb({ id, time, url, key }) {
-  const all = [{ id, time, url, key }, ...(await listBirbs()).filter((b) => b.id !== id)].sort((a, b) => b.time - a.time);
+async function addBirb({ id, time, url }) {
+  const all = [{ id, time, url }, ...(await listBirbs()).filter((b) => b.id !== id)].sort((a, b) => b.time - a.time);
   await writeJson('list', all.slice(0, KEEP));
   const cache = await caches.open(CACHE);
   await Promise.all(all.slice(KEEP).map((b) => cache.delete(path(`photo-${b.id}`))));
 }
 
-// Returns the photo, downloading and decrypting it the first time.
+// Returns the photo, downloading it the first time.
 async function loadPhoto(birb) {
   const cache = await caches.open(CACHE);
   const name = path(`photo-${birb.id}`);
@@ -29,11 +29,7 @@ async function loadPhoto(birb) {
   if (!birb.url) throw new Error('No photo was sent');
   const response = await fetch(birb.url);
   if (!response.ok) throw new Error(`Photo download failed (${response.status})`);
-  const data = new Uint8Array(await response.arrayBuffer());
-  const rawKey = Uint8Array.from(atob(birb.key), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
-  const photo = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12));
-  const blob = new Blob([photo], { type: 'image/jpeg' });
+  const blob = await response.blob();
   await cache.put(name, new Response(blob));
   return blob;
 }
